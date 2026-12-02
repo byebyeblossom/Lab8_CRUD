@@ -37,7 +37,6 @@ namespace Lab8_CRUD
             LoadData();
         }
 
-        // ИЗМЕНЕНИЕ 1: Метод LoadData теперь принимает необязательный параметр searchQuery для поиска
         private void LoadData(string searchQuery = "")
         {
             try
@@ -64,8 +63,8 @@ namespace Lab8_CRUD
 
                     dataGridViewStudents.DataSource = table;
 
-                    // Показываем, сколько строк реально пришло из базы
-                    labelStatus.Text = $"Загружено студентов из БД: {table.Rows.Count}";
+                    // ИЗМЕНЕНИЕ 1: Немного поменяли текст статуса
+                    labelStatus.Text = $"Всего записей в таблице: {table.Rows.Count}";
                 }
             }
             catch (Exception ex)
@@ -74,10 +73,8 @@ namespace Lab8_CRUD
             }
         }
 
-        // ИЗМЕНЕНИЕ 2: Обработчик нажатия на новую кнопку поиска
         private void buttonSearch_Click(object sender, EventArgs e)
         {
-            // Берем текст из поля поиска и вызываем LoadData
             LoadData(textBoxSearch.Text.Trim());
         }
 
@@ -256,7 +253,9 @@ namespace Lab8_CRUD
                     }
 
                     File.WriteAllText(sfd.FileName, sb.ToString(), new UTF8Encoding(true));
-                    MessageBox.Show("Данные успешно экспортированы!", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                    // ИЗМЕНЕНИЕ 2: Изменили текст сообщения об успешном экспорте
+                    MessageBox.Show("Экспорт в CSV файл выполнен!", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
                 {
@@ -267,11 +266,12 @@ namespace Lab8_CRUD
 
         private void buttonCancel_Click(object sender, EventArgs e)
         {
-            // ИЗМЕНЕНИЕ 3: Очищаем поле поиска при отмене/сбросе
             textBoxSearch.Clear();
             LoadData();
             buttonClear_Click(null, null);
-            MessageBox.Show("Изменения отменены, данные перезагружены.", "Отмена", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+            // ИЗМЕНЕНИЕ 3: Изменили текст сообщения при отмене
+            MessageBox.Show("Действие отменено, данные актуальны.", "Отмена", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 }

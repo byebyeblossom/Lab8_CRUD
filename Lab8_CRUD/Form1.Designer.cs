@@ -44,6 +44,9 @@
             numericAge = new NumericUpDown();
             textBoxName = new TextBox();
             textBoxGroup = new TextBox();
+            textBox1 = new TextBox();
+            textBoxSearch = new TextBox();
+            buttonSearch = new Button();
             ((System.ComponentModel.ISupportInitialize)dataGridViewStudents).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numericGrade).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numericAge).BeginInit();
@@ -195,11 +198,37 @@
             textBoxGroup.Size = new Size(120, 23);
             textBoxGroup.TabIndex = 15;
             // 
+            // textBox1
+            // 
+            textBox1.Location = new Point(-279, 372);
+            textBox1.Name = "textBox1";
+            textBox1.Size = new Size(100, 23);
+            textBox1.TabIndex = 16;
+            // 
+            // textBoxSearch
+            // 
+            textBoxSearch.Location = new Point(579, 492);
+            textBoxSearch.Name = "textBoxSearch";
+            textBoxSearch.Size = new Size(100, 23);
+            textBoxSearch.TabIndex = 17;
+            // 
+            // buttonSearch
+            // 
+            buttonSearch.Location = new Point(498, 492);
+            buttonSearch.Name = "buttonSearch";
+            buttonSearch.Size = new Size(75, 23);
+            buttonSearch.TabIndex = 18;
+            buttonSearch.Text = "Поиск";
+            buttonSearch.UseVisualStyleBackColor = true;
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(984, 561);
+            Controls.Add(buttonSearch);
+            Controls.Add(textBoxSearch);
+            Controls.Add(textBox1);
             Controls.Add(textBoxGroup);
             Controls.Add(textBoxName);
             Controls.Add(numericAge);
@@ -244,5 +273,8 @@
         private NumericUpDown numericAge;
         private TextBox textBoxName;
         private TextBox textBoxGroup;
+        private TextBox textBox1;
+        private TextBox textBoxSearch;
+        private Button buttonSearch;
     }
 }

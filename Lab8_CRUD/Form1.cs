@@ -25,6 +25,9 @@ namespace Lab8_CRUD
             this.buttonClear.Click += new EventHandler(buttonClear_Click);
             this.buttonExport.Click += new EventHandler(buttonExport_Click);
             this.buttonCancel.Click += new EventHandler(buttonCancel_Click);
+
+            // Привязка новой кнопки поиска (добавьте её на форму в конструкторе)
+            this.buttonSearch.Click += new EventHandler(buttonSearch_Click);
         }
 
         private void Form1_Load(object sender, EventArgs e)
@@ -34,14 +37,28 @@ namespace Lab8_CRUD
             LoadData();
         }
 
-        private void LoadData()
+        // ИЗМЕНЕНИЕ 1: Метод LoadData теперь принимает необязательный параметр searchQuery для поиска
+        private void LoadData(string searchQuery = "")
         {
             try
             {
                 using (SqlConnection connection = new SqlConnection(connectionString))
                 {
                     string sql = "SELECT Id, FullName, Age, GroupName, AverageGrade FROM Students";
+
+                    // Если введен текст для поиска, добавляем условие WHERE
+                    if (!string.IsNullOrWhiteSpace(searchQuery))
+                    {
+                        sql += " WHERE FullName LIKE @search";
+                    }
+
                     SqlDataAdapter adapter = new SqlDataAdapter(sql, connection);
+
+                    if (!string.IsNullOrWhiteSpace(searchQuery))
+                    {
+                        adapter.SelectCommand.Parameters.AddWithValue("@search", "%" + searchQuery + "%");
+                    }
+
                     DataTable table = new DataTable();
                     adapter.Fill(table);
 
@@ -55,6 +72,13 @@ namespace Lab8_CRUD
             {
                 MessageBox.Show("Ошибка загрузки: " + ex.Message);
             }
+        }
+
+        // ИЗМЕНЕНИЕ 2: Обработчик нажатия на новую кнопку поиска
+        private void buttonSearch_Click(object sender, EventArgs e)
+        {
+            // Берем текст из поля поиска и вызываем LoadData
+            LoadData(textBoxSearch.Text.Trim());
         }
 
         private void dataGridViewStudents_SelectionChanged(object sender, EventArgs e)
@@ -93,7 +117,6 @@ namespace Lab8_CRUD
                 {
                     connection.Open();
 
-                    // Проверка на дубликат (Шаг 7)
                     string checkSql = "SELECT COUNT(*) FROM Students WHERE FullName = @name";
                     SqlCommand checkCmd = new SqlCommand(checkSql, connection);
                     checkCmd.Parameters.AddWithValue("@name", name);
@@ -105,7 +128,6 @@ namespace Lab8_CRUD
                         return;
                     }
 
-                    // Добавление
                     string sql = "INSERT INTO Students (FullName, Age, GroupName, AverageGrade) VALUES (@name, @age, @group, @grade)";
                     SqlCommand cmd = new SqlCommand(sql, connection);
                     cmd.Parameters.AddWithValue("@name", name);
@@ -202,7 +224,6 @@ namespace Lab8_CRUD
             dataGridViewStudents.ClearSelection();
         }
 
-        // Экспорт в CSV (Шаг 7)
         private void buttonExport_Click(object sender, EventArgs e)
         {
             SaveFileDialog sfd = new SaveFileDialog();
@@ -234,7 +255,6 @@ namespace Lab8_CRUD
                         }
                     }
 
-                    // Добавляем BOM для корректного отображения кириллицы в Excel
                     File.WriteAllText(sfd.FileName, sb.ToString(), new UTF8Encoding(true));
                     MessageBox.Show("Данные успешно экспортированы!", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
@@ -245,17 +265,13 @@ namespace Lab8_CRUD
             }
         }
 
-        // Отмена (Шаг 7)
         private void buttonCancel_Click(object sender, EventArgs e)
         {
+            // ИЗМЕНЕНИЕ 3: Очищаем поле поиска при отмене/сбросе
+            textBoxSearch.Clear();
             LoadData();
             buttonClear_Click(null, null);
             MessageBox.Show("Изменения отменены, данные перезагружены.", "Отмена", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        }
-
-        private void UpdateStatus()
-        {
-            labelStatus.Text = $"Всего студентов в базе: {dataGridViewStudents.Rows.Count}";
         }
     }
 }

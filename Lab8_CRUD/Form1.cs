@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
+using System.Diagnostics; // Добавлено для открытия лога
 
 namespace Lab8_CRUD
 {
@@ -16,7 +17,6 @@ namespace Lab8_CRUD
         {
             InitializeComponent();
 
-            // Принудительно привязываем все кнопки, чтобы не было ошибок дизайнера
             this.Load += new EventHandler(Form1_Load);
             this.dataGridViewStudents.SelectionChanged += new EventHandler(dataGridViewStudents_SelectionChanged);
             this.buttonAdd.Click += new EventHandler(buttonAdd_Click);
@@ -25,9 +25,8 @@ namespace Lab8_CRUD
             this.buttonClear.Click += new EventHandler(buttonClear_Click);
             this.buttonExport.Click += new EventHandler(buttonExport_Click);
             this.buttonCancel.Click += new EventHandler(buttonCancel_Click);
-
-            // Привязка новой кнопки поиска (добавьте её на форму в конструкторе)
             this.buttonSearch.Click += new EventHandler(buttonSearch_Click);
+            this.buttonShowLog.Click += new EventHandler(buttonShowLog_Click); // Привязка новой кнопки
         }
 
         private void Form1_Load(object sender, EventArgs e)
@@ -44,15 +43,12 @@ namespace Lab8_CRUD
                 using (SqlConnection connection = new SqlConnection(connectionString))
                 {
                     string sql = "SELECT Id, FullName, Age, GroupName, AverageGrade FROM Students";
-
-                    // Если введен текст для поиска, добавляем условие WHERE
                     if (!string.IsNullOrWhiteSpace(searchQuery))
                     {
                         sql += " WHERE FullName LIKE @search";
                     }
 
                     SqlDataAdapter adapter = new SqlDataAdapter(sql, connection);
-
                     if (!string.IsNullOrWhiteSpace(searchQuery))
                     {
                         adapter.SelectCommand.Parameters.AddWithValue("@search", "%" + searchQuery + "%");
@@ -60,16 +56,25 @@ namespace Lab8_CRUD
 
                     DataTable table = new DataTable();
                     adapter.Fill(table);
-
                     dataGridViewStudents.DataSource = table;
-
-                    // ИЗМЕНЕНИЕ 1: Немного поменяли текст статуса
                     labelStatus.Text = $"Всего записей в таблице: {table.Rows.Count}";
                 }
             }
+            catch (SqlException ex)
+            {
+                string userMessage = GetSqlErrorMessage(ex);
+                MessageBox.Show(userMessage, "Ошибка базы данных", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Logger.LogError("Ошибка SQL при загрузке студентов", ex);
+            }
+            catch (TimeoutException ex)
+            {
+                MessageBox.Show("Сервер базы данных не отвечает. Попробуйте позже.", "Тайм-аут", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Logger.LogError("Тайм-аут при подключении к БД", ex);
+            }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка загрузки: " + ex.Message);
+                MessageBox.Show($"Непредвиденная ошибка: {ex.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Logger.LogError("Общая ошибка", ex);
             }
         }
 
@@ -108,23 +113,18 @@ namespace Lab8_CRUD
                 return;
             }
 
+            // Шаг 5: Проверка на дубликат через отдельный метод
+            if (IsStudentExists(name))
+            {
+                MessageBox.Show("Студент с таким ФИО уже существует!", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             try
             {
                 using (SqlConnection connection = new SqlConnection(connectionString))
                 {
                     connection.Open();
-
-                    string checkSql = "SELECT COUNT(*) FROM Students WHERE FullName = @name";
-                    SqlCommand checkCmd = new SqlCommand(checkSql, connection);
-                    checkCmd.Parameters.AddWithValue("@name", name);
-                    int count = (int)checkCmd.ExecuteScalar();
-
-                    if (count > 0)
-                    {
-                        MessageBox.Show("Студент с таким ФИО уже существует!", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        return;
-                    }
-
                     string sql = "INSERT INTO Students (FullName, Age, GroupName, AverageGrade) VALUES (@name, @age, @group, @grade)";
                     SqlCommand cmd = new SqlCommand(sql, connection);
                     cmd.Parameters.AddWithValue("@name", name);
@@ -133,12 +133,20 @@ namespace Lab8_CRUD
                     cmd.Parameters.AddWithValue("@grade", (double)numericGrade.Value);
                     cmd.ExecuteNonQuery();
                 }
+
+                Logger.LogInfo($"Добавлен студент: {name}"); // Шаг 9.3
                 LoadData();
                 buttonClear_Click(null, null);
             }
+            catch (SqlException ex)
+            {
+                MessageBox.Show(GetSqlErrorMessage(ex), "Ошибка базы данных", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Logger.LogError("Ошибка SQL при добавлении студента", ex);
+            }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка добавления: " + ex.Message);
+                MessageBox.Show($"Непредвиденная ошибка: {ex.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Logger.LogError("Общая ошибка при добавлении", ex);
             }
         }
 
@@ -170,12 +178,20 @@ namespace Lab8_CRUD
                     connection.Open();
                     cmd.ExecuteNonQuery();
                 }
+
+                Logger.LogInfo($"Обновлены данные студента ID: {currentStudentId}"); // Шаг 9.3
                 LoadData();
                 buttonClear_Click(null, null);
             }
+            catch (SqlException ex)
+            {
+                MessageBox.Show(GetSqlErrorMessage(ex), "Ошибка базы данных", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Logger.LogError("Ошибка SQL при обновлении", ex);
+            }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка обновления: " + ex.Message);
+                MessageBox.Show($"Непредвиденная ошибка: {ex.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Logger.LogError("Общая ошибка при обновлении", ex);
             }
         }
 
@@ -193,6 +209,7 @@ namespace Lab8_CRUD
             {
                 try
                 {
+                    string deletedName = textBoxName.Text;
                     using (SqlConnection connection = new SqlConnection(connectionString))
                     {
                         string sql = "DELETE FROM Students WHERE Id = @id";
@@ -201,12 +218,20 @@ namespace Lab8_CRUD
                         connection.Open();
                         cmd.ExecuteNonQuery();
                     }
+
+                    Logger.LogInfo($"Удалён студент: {deletedName}"); // Шаг 9.3
                     LoadData();
                     buttonClear_Click(null, null);
                 }
+                catch (SqlException ex)
+                {
+                    MessageBox.Show(GetSqlErrorMessage(ex), "Ошибка базы данных", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Logger.LogError("Ошибка SQL при удалении", ex);
+                }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("Ошибка удаления: " + ex.Message);
+                    MessageBox.Show($"Непредвиденная ошибка: {ex.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Logger.LogError("Общая ошибка при удалении", ex);
                 }
             }
         }
@@ -253,13 +278,13 @@ namespace Lab8_CRUD
                     }
 
                     File.WriteAllText(sfd.FileName, sb.ToString(), new UTF8Encoding(true));
-
-                    // ИЗМЕНЕНИЕ 2: Изменили текст сообщения об успешном экспорте
+                    Logger.LogInfo($"Выполнен экспорт в CSV: {sfd.FileName}"); // Логируем экспорт
                     MessageBox.Show("Экспорт в CSV файл выполнен!", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
                 {
                     MessageBox.Show("Ошибка экспорта: " + ex.Message);
+                    Logger.LogError("Ошибка экспорта в CSV", ex);
                 }
             }
         }
@@ -269,9 +294,75 @@ namespace Lab8_CRUD
             textBoxSearch.Clear();
             LoadData();
             buttonClear_Click(null, null);
-
-            // ИЗМЕНЕНИЕ 3: Изменили текст сообщения при отмене
             MessageBox.Show("Действие отменено, данные актуальны.", "Отмена", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        // Шаг 9.1: Показать лог
+        private void buttonShowLog_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (File.Exists("errors.log"))
+                {
+                    Process.Start("notepad.exe", "errors.log");
+                }
+                else
+                {
+                    MessageBox.Show("Лог-файл пока пуст или не создан.", "Информация", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не удалось открыть лог: " + ex.Message);
+            }
+        }
+
+        // Шаг 5: Метод проверки на дубликат
+        private bool IsStudentExists(string fullName)
+        {
+            try
+            {
+                using (SqlConnection connection = new SqlConnection(connectionString))
+                {
+                    connection.Open();
+                    string sql = "SELECT COUNT(*) FROM Students WHERE FullName = @name";
+                    using (SqlCommand command = new SqlCommand(sql, connection))
+                    {
+                        command.Parameters.AddWithValue("@name", fullName);
+                        int count = (int)command.ExecuteScalar();
+                        return count > 0;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError("Ошибка проверки дубликата", ex);
+                return false; // при ошибке — не блокируем добавление
+            }
+        }
+
+        // Шаг 4: Расшифровка ошибок SQL
+        private string GetSqlErrorMessage(SqlException ex)
+        {
+            switch (ex.Number)
+            {
+                case 4060:
+                    return "Не удалось открыть базу данных. Проверьте, что БД StudentDB существует.";
+                case 18456:
+                    return "Ошибка входа. Проверьте логин и пароль.";
+                case 208:
+                    return "Таблица не найдена. Проверьте, что таблица Students создана.";
+                case 2627:
+                    return "Нарушение уникальности. Такая запись уже существует.";
+                case 547:
+                    return "Нарушение ограничения CHECK. Проверьте корректность данных.";
+                case -2:
+                    return "Превышено время ожидания. Сервер не отвечает.";
+                case 53:
+                    return "Не удалось подключиться к серверу. Проверьте имя сервера и сеть.";
+                default:
+                    return $"Ошибка SQL (код {ex.Number}): {ex.Message}";
+            }
         }
     }
 }

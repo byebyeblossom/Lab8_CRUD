@@ -47,6 +47,7 @@
             textBox1 = new TextBox();
             textBoxSearch = new TextBox();
             buttonSearch = new Button();
+            buttonShowLog = new Button();
             ((System.ComponentModel.ISupportInitialize)dataGridViewStudents).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numericGrade).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numericAge).BeginInit();
@@ -207,25 +208,35 @@
             // 
             // textBoxSearch
             // 
-            textBoxSearch.Location = new Point(579, 492);
+            textBoxSearch.Location = new Point(310, 377);
             textBoxSearch.Name = "textBoxSearch";
             textBoxSearch.Size = new Size(100, 23);
             textBoxSearch.TabIndex = 17;
             // 
             // buttonSearch
             // 
-            buttonSearch.Location = new Point(498, 492);
+            buttonSearch.Location = new Point(229, 377);
             buttonSearch.Name = "buttonSearch";
             buttonSearch.Size = new Size(75, 23);
             buttonSearch.TabIndex = 18;
             buttonSearch.Text = "Поиск";
             buttonSearch.UseVisualStyleBackColor = true;
             // 
+            // buttonShowLog
+            // 
+            buttonShowLog.Location = new Point(498, 492);
+            buttonShowLog.Name = "buttonShowLog";
+            buttonShowLog.Size = new Size(96, 23);
+            buttonShowLog.TabIndex = 19;
+            buttonShowLog.Text = "Показать лог";
+            buttonShowLog.UseVisualStyleBackColor = true;
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(984, 561);
+            Controls.Add(buttonShowLog);
             Controls.Add(buttonSearch);
             Controls.Add(textBoxSearch);
             Controls.Add(textBox1);
@@ -276,5 +287,6 @@
         private TextBox textBox1;
         private TextBox textBoxSearch;
         private Button buttonSearch;
+        private Button buttonShowLog;
     }
 }
